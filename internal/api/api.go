@@ -135,7 +135,9 @@ func ListDir(c *client.Client, pdirFID string, page, size int) ([]FileEntry, err
 			Name: str(m["file_name"]),
 			Size: i64(m["size"]),
 			Dir:  i64(m["dir"]) == 1 || i64(m["file_type"]) == 0,
-			Raw:  m,
+			// The drive reports updated_at in milliseconds; expose unix seconds.
+			Updated: i64(m["updated_at"]) / 1000,
+			Raw:     m,
 		}
 		out = append(out, fe)
 	}

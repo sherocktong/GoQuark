@@ -410,6 +410,93 @@ func Run(version string) error {
 		return textJSON(info)
 	})
 
+	// ---- upload ----
+
+	s.AddTool(mcp.NewTool("goquark_upload",
+		mcp.WithDescription("Upload one local file into the drive. remote is a directory (trailing / or existing dir) or a full destination path; missing parent dirs are created. Refuses to clobber an existing name unless overwrite=true. Returns {fid,file_name,path,size,rapid}."),
+		mcp.WithString("local", mcp.Required(), mcp.Description("Local file path")),
+		mcp.WithString("remote", mcp.Description("Remote directory (e.g. /docs/) or full destination path (e.g. /docs/a.pdf); default /"), mcp.DefaultString("/")),
+		mcp.WithBoolean("overwrite", mcp.Description("Upload even when the destination name already exists"), mcp.DefaultBool(false)),
+	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		if err := cfg.RequireLogin(); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		local, err := req.RequireString("local")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		remote := argString(req, "remote", "/")
+		if remote == "" {
+			remote = "/"
+		}
+		res, err := api.UploadFile(ctx, c, local, remote, api.UploadOptions{
+			Overwrite: argBool(req, "overwrite", false),
+		})
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		return textJSON(res)
+	})
+
+	// ---- delete ----
+
+	s.AddTool(mcp.NewTool("goquark_delete",
+		mcp.WithDescription("Move remote files/folders to the recycle bin (restorable from the Quark client). Each target is a path (/docs/a.zip) or a bare fid. Destructive: pass confirm=true, or the call is refused. Returns {task_id,deleted,failed,confirmed}."),
+		mcp.WithArray("paths", mcp.Items(map[string]any{"type": "string"}), mcp.Required(), mcp.Description("Remote paths or fids to delete")),
+		mcp.WithBoolean("confirm", mcp.Description("Must be true; guards against accidental deletion"), mcp.DefaultBool(false)),
+		mcp.WithDestructiveHintAnnotation(true),
+	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		if err := cfg.RequireLogin(); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		if !argBool(req, "confirm", false) {
+			return mcp.NewToolResultError("delete is destructive: pass confirm=true to proceed"), nil
+		}
+		targets := argStrings(req, "paths")
+		if len(targets) == 0 {
+			return mcp.NewToolResultError("paths is required"), nil
+		}
+
+		var fids []string
+		deleted := make([]any, 0, len(targets))
+		failed := make([]any, 0)
+		for _, t := range targets {
+			e, err := api.LookupTarget(c, t)
+			if err != nil {
+				failed = append(failed, map[string]any{"target": t, "error": err.Error()})
+				continue
+			}
+			fids = append(fids, e.FID)
+			deleted = append(deleted, map[string]any{
+				"fid": e.FID, "path": e.Path, "name": e.Name, "dir": e.Dir, "size": e.Size,
+			})
+		}
+		if len(fids) == 0 {
+			return textJSON(map[string]any{"ok": false, "failed": failed})
+		}
+		taskID, err := api.DeleteFiles(c, fids)
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		out := map[string]any{
+			"ok":      true,
+			"task_id": taskID,
+			"count":   len(fids),
+			"deleted": deleted,
+			"failed":  failed,
+			"recycle": true,
+		}
+		if state, err := api.WaitTask(c, taskID, 15*time.Second); err != nil {
+			out["state"] = state
+			out["confirmed"] = false
+			out["wait_error"] = err.Error()
+		} else {
+			out["state"] = state
+			out["confirmed"] = state == "done"
+		}
+		return textJSON(out)
+	})
+
 	// ---- download ----
 
 	s.AddTool(mcp.NewTool("goquark_download",
@@ -783,6 +870,35 @@ func argString(req mcp.CallToolRequest, key, def string) string {
 		return s
 	}
 	return def
+}
+
+// argStrings reads a string-array argument. Agents sometimes send one
+// comma-separated string instead of an array, so both shapes are accepted.
+func argStrings(req mcp.CallToolRequest, key string) []string {
+	var raw []any
+	if args, ok := req.Params.Arguments.(map[string]any); ok {
+		if v, ok := args[key]; ok {
+			if list, ok := v.([]any); ok {
+				raw = list
+			}
+		}
+	}
+	var out []string
+	for _, r := range raw {
+		s := strings.TrimSpace(fmt.Sprint(r))
+		if s == "" || s == "<nil>" {
+			continue
+		}
+		out = append(out, s)
+	}
+	if len(out) == 0 {
+		for _, s := range strings.Split(argString(req, key, ""), ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
 }
 
 func argBool(req mcp.CallToolRequest, key string, def bool) bool {

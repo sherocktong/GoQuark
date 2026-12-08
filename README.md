@@ -44,10 +44,11 @@ GoQuark 是用 **Go** 写的夸克网盘客户端，面向命令行与自动化�
 
 - 夸克 APP 或微信扫码登录，设备信息本地固定、可自定义名称  
 - 多文件与文件夹递归下载、下载中心、历史记录  
+- 单文件上传（CLI / MCP），支持秒传、自动建目录、失败重试  
 - 暂停 / 继续 / 取消；退出时安全收尾  
 - 目录浏览、用户信息（`ls` / `whoami`）  
 - 终端 UI（支持鼠标）  
-- MCP 工具：状态、设备、用户、列目录、下载队列、更新  
+- MCP 工具：状态、设备、用户、列目录、上传、下载队列、更新  
 - 版本号由构建注入（见 [版本](#版本)）
 
 <p align="center">
@@ -171,6 +172,10 @@ goquark device         # 设备信息
 goquark whoami         # 当前用户
 goquark ls /           # 列目录
 goquark download /云盘路径/文件.mkv
+goquark upload ./本地.mkv /云盘目录/   # 上传；也可给出完整目标路径 /云盘目录/名字.mkv
+goquark upload ./a.zip /docs --overwrite  # 同名默认拒绝；--overwrite 允许（云盘另存为 name(1)）
+goquark delete /云盘目录/旧文件.zip        # 删除（移入回收站，交互确认）
+goquark delete /云盘目录/旧文件.zip --yes  # 脚本里跳过确认
 goquark downloads      # 任务列表
 goquark downloads --watch
 goquark mcp            # MCP（stdio）
@@ -269,6 +274,8 @@ goquark version
 | `goquark_ls` | 列目录 |
 | `goquark_stat` | 路径 / fid 元数据 |
 | `goquark_download` | 下载 |
+| `goquark_upload` | 上传单个本地文件（`local`、`remote`、`overwrite`） |
+| `goquark_delete` | 删除文件/目录到回收站（`paths`、`confirm`） |
 | `goquark_downloads` | 下载任务列表 |
 | `goquark_download_control` | 暂停 / 恢复 / 取消 |
 | `goquark_download_settings` | 查看 / 修改同时下载文件数（`max_downloads`），默认写入配置 |

@@ -44,10 +44,12 @@ GoQuark is a **Go** client for Quark cloud drive, aimed at terminals and automat
 
 - QR login with the Quark app or WeChat; local device profile with customizable name  
 - Multi-file and recursive folder downloads, download center, history  
+- Single-file upload (CLI / MCP) with instant-upload, auto-created folders and retries  
+- Delete files/folders to the recycle bin (CLI / MCP), with confirmation and async-task check  
 - Pause / resume / cancel; safe shutdown on quit  
 - Browse & account info (`ls` / `whoami`)  
 - Terminal UI (mouse-friendly)  
-- MCP tools: status, device, user, list, download queue, update  
+- MCP tools: status, device, user, list, upload, delete, download queue, update  
 - Version injected at build time (see [Versioning](#versioning))
 
 <p align="center">
@@ -166,6 +168,10 @@ goquark device
 goquark whoami
 goquark ls /
 goquark download /cloud/path/file.mkv
+goquark upload ./local.mkv /cloud/dir/     # upload; a full destination path works too
+goquark upload ./a.zip /docs --overwrite   # names clash by default; --overwrite stores it as name(1)
+goquark delete /cloud/old.zip              # delete (to recycle bin, asks first)
+goquark delete /cloud/old.zip --yes        # skip the confirmation in scripts
 goquark downloads
 goquark downloads --watch
 goquark mcp
@@ -264,6 +270,8 @@ stdio server: host runs `goquark mcp` (**absolute path** required).
 | `goquark_ls` | List directory |
 | `goquark_stat` | Path / fid metadata |
 | `goquark_download` | Download |
+| `goquark_upload` | Upload one local file (`local`, `remote`, `overwrite`) |
+| `goquark_delete` | Move files/folders to the recycle bin (`paths`, `confirm`) |
 | `goquark_downloads` | Task list |
 | `goquark_download_control` | Pause / resume / cancel |
 | `goquark_download_settings` | Read / change files downloading at once (`max_downloads`); saved to the config by default |

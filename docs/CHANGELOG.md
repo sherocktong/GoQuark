@@ -10,6 +10,16 @@ is kept for changes that break existing setups.
 
 ## [Unreleased]
 
+### Added
+
+- `goquark upload <local> [remote-path]`（别名 `up` / `put`）：单文件上传，支持秒传、自动创建目标目录、分片并发、失败重试、`--overwrite` 与 `--concurrency`；MCP 新增 `goquark_upload` 工具
+- `goquark delete <path|fid>...`（别名 `del` / `rm`）：删除文件/目录到回收站，支持批量、交互确认（非交互环境需 `--yes`）、异步任务确认；MCP 新增 `goquark_delete` 工具
+- `docs/UPLOAD_DELETE.md`：上传与删除的完整指南（CLI / MCP / 脚本示例 / 错误排查）
+
+### Fixed
+
+- `goquark ls --json` 的 `updated_at` 一直为 0（云盘返回毫秒，现在换算成 Unix 秒）
+
 ## [1.3.0] — 2026-12-05
 
 ### Added

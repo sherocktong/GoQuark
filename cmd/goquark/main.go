@@ -70,6 +70,10 @@ func main() {
 		cmdLS(args)
 	case "download":
 		cmdDownload(args)
+	case "upload", "up", "put":
+		cmdUpload(args)
+	case "delete", "del", "rm":
+		cmdDelete(args)
 	case "downloads", "dl", "progress":
 		cmdDownloads(args)
 	case "tui":
@@ -136,6 +140,8 @@ Usage:
   goquark ls [PATH] [--config PATH] [--json]
   goquark download <remote-path|fid> <local-path> [--config PATH]
   goquark download <remote-path|fid> [--config PATH]   # saves to download_dir
+  goquark upload <local-file> [remote-dir|remote-path] [--overwrite] [--concurrency N] [--config PATH] [--json]
+  goquark delete <remote-path|fid>... [--yes] [--config PATH] [--json]   # move to recycle bin
   goquark downloads [--watch] [--config PATH] [--json]
   goquark update [--check] [--yes] [--allow-custom-repo] [--json]   # check / apply update from GitHub Release
   goquark tui [--config PATH]
@@ -148,6 +154,8 @@ Notes:
   GOQUARK_OUTPUT=json    same as --json (good for agents)
   When stdout is a pipe, whoami/device/downloads default to JSON automatically.
   Human progress / "加载中" goes to stderr and is cleared after success.
+  upload                 stream one local file to the drive (alias: up, put)
+  delete                 move files/folders to the recycle bin (alias: del, rm)
   downloads              list download tasks / progress (alias: dl, progress)
   downloads --watch      refresh every second until idle (Ctrl+C to stop)
   update                 passive: check latest Release tag; apply with --yes
